@@ -1,62 +1,55 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'universities_data.dart';
-import 'subjects_schedule_screen.dart';
-import 'smart_tracking_screen.dart';
 
 class StorageService {
-  static const String _keyIsSetupDone = 'is_setup_done';
-  static const String _keyUserData = 'user_data';
+  static const String _profileKey = 'daheeh_user_profile';
+  static const String _tasksKey = 'daheeh_tasks';
+  static const String _scheduleKey = 'daheeh_schedule';
+  static const String _libraryKey = 'daheeh_library';
+  static const String _budgetKey = 'daheeh_budget';
 
-  static Future<void> saveFullProfile({
-    required String studentName,
-    required UniversityModel university,
-    required String faculty,
-    required String major,
-    required List<SubjectItem> subjects,
-    required List<LectureSlot> schedule,
-    required String budgetPeriod,
-    required double totalBudget,
-    required double fixedExpenses,
-    required double remainingBudget,
-    required double dailyAllowance,
-    required double dailyStudyGoalHours,
-    required String studyStyle,
-    required double dailyCommuteHours,
-    required List<TaskDeadlineItem> deadlines,
-  }) async {
+  static Future<void> saveFullProfile(Map<String, dynamic> profile) async {
     final prefs = await SharedPreferences.getInstance();
-    final data = {
-      'studentName': studentName,
-      'universityName': university.name,
-      'faculty': faculty,
-      'major': major,
-      'subjects': subjects.map((s) => {'name': s.name, 'difficulty': s.difficulty, 'color': s.color.value}).toList(),
-      'schedule': schedule.map((l) => {'day': l.day, 'subjectName': l.subjectName, 'type': l.type, 'startTime': l.startTime, 'endTime': l.endTime}).toList(),
-      'budgetPeriod': budgetPeriod,
-      'totalBudget': totalBudget,
-      'fixedExpenses': fixedExpenses,
-      'remainingBudget': remainingBudget,
-      'dailyAllowance': dailyAllowance,
-      'dailyStudyGoalHours': dailyStudyGoalHours,
-      'studyStyle': studyStyle,
-      'dailyCommuteHours': dailyCommuteHours,
-      'deadlines': deadlines.map((d) => {'title': d.title, 'subjectName': d.subjectName, 'type': d.type, 'deadline': d.deadline.toIso8601String()}).toList(),
-    };
-    await prefs.setString(_keyUserData, jsonEncode(data));
-    await prefs.setBool(_keyIsSetupDone, true);
+    await prefs.setString(_profileKey, jsonEncode(profile));
   }
 
   static Future?> loadFullProfile() async {
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_keyIsSetupDone) != true) return null;
-    final raw = prefs.getString(_keyUserData);
-    if (raw == null) return null;
-    return jsonDecode(raw) as Map<String, dynamic>;
+    final data = prefs.getString(_profileKey);
+    if (data == null || data.isEmpty) return null;
+    try {
+      return jsonDecode(data) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
   }
 
-  static Future<void> clearAll() async {
+  static Future<void> saveList(String key, List> items) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    await prefs.setString(key, jsonEncode(items));
   }
+
+  static Future<List>> loadList(String key) async {
+    final prefs = await SharedPreferences.getInstance();
+    final data = prefs.getString(key);
+    if (data == null || data.isEmpty) return [];
+    try {
+      final decoded = jsonDecode(data) as List<dynamic>;
+      return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveTasks(List> tasks) => saveList(_tasksKey, tasks);
+  static Future<List>> loadTasks() => loadList(_tasksKey);
+
+  static Future<void> saveSchedule(List> schedule) => saveList(_scheduleKey, schedule);
+  static Future<List>> loadSchedule() => loadList(_scheduleKey);
+
+  static Future<void> saveLibrary(List> files) => saveList(_libraryKey, files);
+  static Future<List>> loadLibrary() => loadList(_libraryKey);
+
+  static Future<void> saveBudget(List> expenses) => saveList(_budgetKey, expenses);
+  static Future<List>> loadBudget() => loadList(_budgetKey);
 }
