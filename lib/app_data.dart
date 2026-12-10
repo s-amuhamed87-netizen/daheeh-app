@@ -576,7 +576,7 @@ class AppData {
     'نار 🔥',
   ];
 
-  static const List<String> classTypes = ['محاضرة', 'سكشن', 'معمل'];
+  static const List<String> classTypes = ['محاضرة', 'سكشن', 'معمل', 'أونلاين 💻'];
 
   static const List<String> deadlineTypes = [
     'كويز',

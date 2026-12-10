@@ -342,6 +342,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  bool _isOnlineClass(ScheduleItem s) => s.type.contains('أونلاين');
+
+  bool _hasCampusClassOnDay(String dayName) {
+    final dayClasses = _schedule.where((s) => s.day == dayName).toList();
+    return dayClasses.any((s) => !_isOnlineClass(s));
+  }
+
+  int _parseTimeToMinutes(String raw) {
+    final clean = raw.trim();
+    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(clean);
+    if (match == null) return -1;
+    int hour = int.tryParse(match.group(1)!) ?? 0;
+    final int minute = int.tryParse(match.group(2)!) ?? 0;
+    final isPm = clean.contains('م') || clean.toLowerCase().contains('pm');
+    final isAm = clean.contains('ص') || clean.toLowerCase().contains('am');
+    if (isPm && hour < 12) hour += 12;
+    if (isAm && hour == 12) hour = 0;
+    return hour * 60 + minute;
+  }
+
+  String _formatGapDuration(int mins) {
+    final h = mins ~/ 60;
+    final m = mins % 60;
+    if (h > 0 && m > 0) return '$h ساعة و $m دقيقة';
+    if (h > 0) return '$h ساعة';
+    return '$m دقيقة';
+  }
+
+  String _suggestGapActivity(int gapMins, bool isZenqa) {
+    if (gapMins < 30) {
+      return 'بريك سريع: اشرب حاجة، صلّي لو الأذان أذّن، وجهّز أدوات المحاضرة الجاية ☕';
+    } else if (gapMins <= 75) {
+      return isZenqa
+          ? 'زنقة Mode 🚨: اقعد في المكتبة حل 3 مسائل أو راجع ملخص المحاضرة اللي فاتت فوراً!'
+          : 'وقت مثالي لـ جلسة بومودورو 25 د + مراجعة Flashcards أو فطار/قهوة مع صحابك 📚☕';
+    } else {
+      return isZenqa
+          ? 'فراغ طويل! انجز شابتر كامل في المكتبة أو اسأل دحيح AI في اللي مش فاهمه 🔥'
+          : 'عندك وقت حلو: اتغدى وصلّي الظهر/العصر وخلّص شيت أو جزء من البروجكت في المكتبة 🍽️🕌';
+    }
+  }
   int _difficultyWeight(String d) {
     if (d.contains('نار')) return 4;
     if (d == 'صعبة') return 3;
@@ -542,10 +583,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildHomeTab() {
     final p = _profile!;
     final uni = AppData.findUniversity(p.universityName);
+    final String selectedDay = AppData.weekDays[_selectedDayIndex];
+    final bool hasCampusForSelectedDay = _hasCampusClassOnDay(selectedDay);
+    final double effectiveCommuteCost = hasCampusForSelectedDay ? p.commuteCost : 0.0;
 
     final int periodDays = p.budgetType == 'أسبوعي' ? 7 : 30;
     final double dailyGross = p.totalBudget / periodDays;
-    final double dailyNet = dailyGross - p.commuteCost;
+    final double dailyNet = dailyGross - effectiveCommuteCost;
     final todayExpenses = _expenses.where((e) => _isToday(e.dateIso)).toList();
     double spentToday = 0;
     for (final e in todayExpenses) {
@@ -562,7 +606,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ? const Color(0xFFF59E0B)
             : const Color(0xFF10B981));
 
-    final String selectedDay = AppData.weekDays[_selectedDayIndex];
     final List<_PlanBlock> planBlocks =
         _buildDayPlan(selectedDay, _selectedDayIndex);
 
@@ -748,7 +791,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'مصروفك الـ ${p.budgetType}: ${p.totalBudget.toStringAsFixed(0)} ج  •  مواصلات اليوم: ${p.commuteCost.toStringAsFixed(0)} ج',
+                  hasCampusForSelectedDay ? 'مصروفك الـ ${p.budgetType}: ${p.totalBudget.toStringAsFixed(0)} ج  •  مواصلات $selectedDay: ${effectiveCommuteCost.toStringAsFixed(0)} ج' : 'مصروفك الـ ${p.budgetType}: ${p.totalBudget.toStringAsFixed(0)} ج  •  مواصلات $selectedDay: 0 ج (أونلاين/إجازة 💻)',
                   style: const TextStyle(
                     color: Color(0xFF94A3B8),
                     fontSize: 12,

@@ -34,17 +34,22 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted || _navigated) return;
     setState(() => _stage = 1);
 
-    // 2. صلِّ على النبي ﷺ
-    await Future<void>.delayed(const Duration(milliseconds: 2400));
+    // 2. دعاء الوالدين
+    await Future<void>.delayed(const Duration(milliseconds: 3600));
     if (!mounted || _navigated) return;
     setState(() => _stage = 2);
 
-    // 3. دعاء المذاكرة
-    await Future<void>.delayed(const Duration(milliseconds: 3400));
+    // 3. صلِّ على النبي ﷺ
+    await Future<void>.delayed(const Duration(milliseconds: 2400));
     if (!mounted || _navigated) return;
     setState(() => _stage = 3);
 
-    // 4. جملة التحفيز بالعامية المصرية
+    // 4. دعاء المذاكرة
+    await Future<void>.delayed(const Duration(milliseconds: 3400));
+    if (!mounted || _navigated) return;
+    setState(() => _stage = 4);
+
+    // 5. جملة التحفيز بالعامية المصرية
     await Future<void>.delayed(const Duration(milliseconds: 2600));
     if (!mounted || _navigated) return;
     await _goNext();
@@ -147,6 +152,52 @@ class _SplashScreenState extends State<SplashScreen> {
         );
 
       case 1:
+        return Padding(
+          key: const ValueKey('stage_parents'),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.favorite_rounded,
+                size: 46,
+                color: Color(0xFFF43F5E),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'دعاء للوالدين 🤲',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFFFDA4AF),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color.fromRGBO(244, 63, 94, 0.45),
+                  ),
+                ),
+                child: const Text(
+                  'اللهم يا ذا الجلال والإكرام، ابسط على والديَّ من بركاتك ورحمتك ورزقك، واحفظهما من كل سوء ومكروه، وارحمهما كما ربياني صغيرا',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 20,
+                    height: 1.75,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+      case 2:
         return Column(
           key: const ValueKey('stage_1'),
           mainAxisSize: MainAxisSize.min,
@@ -186,7 +237,7 @@ class _SplashScreenState extends State<SplashScreen> {
           ],
         );
 
-      case 2:
+      case 5:
         return Padding(
           key: const ValueKey('stage_2'),
           padding: const EdgeInsets.symmetric(horizontal: 24),
