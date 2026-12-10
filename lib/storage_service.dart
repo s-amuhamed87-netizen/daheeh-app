@@ -8,9 +8,39 @@ class StorageService {
   static const String _libraryKey = 'daheeh_library';
   static const String _budgetKey = 'daheeh_budget';
 
-  static Future saveFullProfile(dynamic profile) async {
+  static Future saveFullProfile({
+    dynamic studentName,
+    dynamic university,
+    dynamic faculty,
+    dynamic major,
+    dynamic subjects,
+    dynamic schedule,
+    dynamic budgetPeriod,
+    dynamic totalBudget,
+    dynamic fixedExpenses,
+    dynamic remainingBudget,
+    dynamic dailyAllowance,
+    dynamic dailyStudyGoalHours,
+    dynamic studyStyle,
+    dynamic dailyCommuteHours,
+    dynamic deadlines,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_profileKey, jsonEncode(profile));
+    final data = {
+      'studentName': studentName,
+      'university': university?.toString(),
+      'faculty': faculty,
+      'major': major,
+      'budgetPeriod': budgetPeriod,
+      'totalBudget': totalBudget,
+      'fixedExpenses': fixedExpenses,
+      'remainingBudget': remainingBudget,
+      'dailyAllowance': dailyAllowance,
+      'dailyStudyGoalHours': dailyStudyGoalHours,
+      'studyStyle': studyStyle,
+      'dailyCommuteHours': dailyCommuteHours,
+    };
+    await prefs.setString(_profileKey, jsonEncode(data));
   }
 
   static Future loadFullProfile() async {
