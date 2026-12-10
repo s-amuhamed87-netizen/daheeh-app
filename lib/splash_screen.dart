@@ -1,13 +1,15 @@
-import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'app_data.dart';
 import 'app_storage.dart';
 
 class SplashScreen extends StatefulWidget {
-  final void Function(StudentProfile? profile) onFinished;
+  final Widget Function(bool hasProfile) nextScreenBuilder;
 
-  const SplashScreen({super.key, required this.onFinished});
+  const SplashScreen({
+    super.key,
+    required this.nextScreenBuilder,
+  });
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -15,70 +17,248 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   int _stage = 0;
-  bool _completed = false;
-  Timer? _timer;
-  StudentProfile? _loadedProfile;
-  late final String _motivationQuote;
-
-  static const List<String> _egyptianMotivations = [
-    'يلا يا دحيح.. الكلية مش هتخلص لوحدها، هنلمّ الليلة ونقفل الترم على نضيف! 🚀',
-    'كوباية الشاي أو القهوة في إيدك.. النهارده يوم الإنجاز والامتياز يا بطل ☕🔥',
-    'سيب التليفون اللي بيسرق وقتك.. وتعالى ننجز اللي ورانا ونكسب اليوم 💪',
-    'اللي ذاكر ذاكر؟ لأ، مع دحيح لسه بدري وهنجيبها امتياز بإذن الله ✨',
-    'شد حيلك يا بطل.. تعب النهارده هو اللي هيخليك ترفع راسك يوم النتيجة 🎓',
-  ];
+  bool _navigated = false;
+  late final String _motivation;
 
   @override
   void initState() {
     super.initState();
-    _motivationQuote =
-        _egyptianMotivations[Random().nextInt(_egyptianMotivations.length)];
-    _preloadProfile();
+    final idx = Random().nextInt(AppData.motivationalPhrases.length);
+    _motivation = AppData.motivationalPhrases[idx];
     _runSequence();
   }
 
-  Future<void> _preloadProfile() async {
-    _loadedProfile = await AppStorage.loadProfile();
+  Future<void> _runSequence() async {
+    // 1. اللوجو واسم التطبيق والمطور (مدة أطول ومريحة للقراءة)
+    await Future<void>.delayed(const Duration(milliseconds: 3800));
+    if (!mounted || _navigated) return;
+    setState(() => _stage = 1);
+
+    // 2. صلِّ على النبي ﷺ
+    await Future<void>.delayed(const Duration(milliseconds: 2400));
+    if (!mounted || _navigated) return;
+    setState(() => _stage = 2);
+
+    // 3. دعاء المذاكرة
+    await Future<void>.delayed(const Duration(milliseconds: 3400));
+    if (!mounted || _navigated) return;
+    setState(() => _stage = 3);
+
+    // 4. جملة التحفيز بالعامية المصرية
+    await Future<void>.delayed(const Duration(milliseconds: 2600));
+    if (!mounted || _navigated) return;
+    await _goNext();
   }
 
-  void _runSequence() {
-    // المرحلة 0: اللوجو + دحيح + اسم المطور (مدة طويلة 4.5 ثانية)
-    _timer = Timer(const Duration(milliseconds: 4500), () {
-      if (!mounted) return;
-      setState(() => _stage = 1);
-
-      // المرحلة 1: صلِّ على النبي ﷺ (2.5 ثانية)
-      _timer = Timer(const Duration(milliseconds: 2500), () {
-        if (!mounted) return;
-        setState(() => _stage = 2);
-
-        // المرحلة 2: دعاء المذاكرة (3.5 ثانية)
-        _timer = Timer(const Duration(milliseconds: 3500), () {
-          if (!mounted) return;
-          setState(() => _stage = 3);
-
-          // المرحلة 3: جملة التحفيز المصرية (3.5 ثانية ثم دخول تلقائي)
-          _timer = Timer(const Duration(milliseconds: 3500), () {
-            _finishSplash();
-          });
-        });
-      });
-    });
-  }
-
-  Future<void> _finishSplash() async {
-    if (_completed || !mounted) return;
-    _completed = true;
-    _timer?.cancel();
-    _loadedProfile ??= await AppStorage.loadProfile();
+  Future<void> _goNext() async {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    final profile = await AppStorage.loadProfile();
     if (!mounted) return;
-    widget.onFinished(_loadedProfile);
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => widget.nextScreenBuilder(profile != null),
+      ),
+    );
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
+  Widget _buildStageContent() {
+    switch (_stage) {
+      case 0:
+        return Column(
+          key: const ValueKey('stage_0'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF6366F1), Color(0xFF0EA5E9)],
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                ),
+                borderRadius: BorderRadius.circular(28),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color.fromRGBO(99, 102, 241, 0.35),
+                    blurRadius: 28,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.school_rounded,
+                size: 62,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 22),
+            const Text(
+              'دحيح',
+              style: TextStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+                letterSpacing: 1,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'رفيق الطالب الجامعي في مصر 🇪🇬',
+              style: TextStyle(
+                fontSize: 15,
+                color: Color(0xFF38BDF8),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 44),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color.fromRGBO(30, 41, 59, 0.8),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFF334155)),
+              ),
+              child: const Column(
+                children: [
+                  Text(
+                    'طوره العبد الفقير إلى عفو الله ومرضاته',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: Color(0xFF94A3B8),
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'عبدالله بن أحمد بن عبدالله',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+
+      case 1:
+        return Column(
+          key: const ValueKey('stage_1'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color.fromRGBO(16, 185, 129, 0.14),
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFF10B981)),
+              ),
+              child: const Icon(
+                Icons.mosque_rounded,
+                size: 52,
+                color: Color(0xFF34D399),
+              ),
+            ),
+            const SizedBox(height: 24),
+            const Text(
+              'صلِّ على النبي ﷺ',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'اللهم صلِّ وسلم وبارك على سيدنا محمد',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15,
+                color: Color(0xFF6EE7B7),
+              ),
+            ),
+          ],
+        );
+
+      case 2:
+        return Padding(
+          key: const ValueKey('stage_2'),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 46,
+                color: Color(0xFFF59E0B),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'دعاء المذاكرة',
+                style: TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFFFBBF24),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1E293B),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: const Color.fromRGBO(245, 158, 11, 0.45),
+                  ),
+                ),
+                child: const Text(
+                  'اللهم إنا نسألك فهم النبيين وحفظ المرسلين وملائكتَك المقربين',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 22,
+                    height: 1.7,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+      default:
+        return Padding(
+          key: const ValueKey('stage_3'),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.rocket_launch_rounded,
+                size: 54,
+                color: Color(0xFF38BDF8),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                _motivation,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 23,
+                  height: 1.6,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        );
+    }
   }
 
   @override
@@ -89,324 +269,45 @@ class _SplashScreenState extends State<SplashScreen> {
         height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [
-              Color(0xFF0B1120),
-              Color(0xFF131C31),
-              Color(0xFF0F172A),
-            ],
+            colors: [Color(0xFF0B1120), Color(0xFF111C33), Color(0xFF0B1120)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
         ),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-            child: Column(
-              children: [
-                // شريط التقدم العلوي + زرار تخطي خفيف بعد شاشة المطور
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: List.generate(4, (i) {
-                        final active = i == _stage;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.only(left: 6),
-                          width: active ? 26 : 8,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: active
-                                ? const Color(0xFF6366F1)
-                                : const Color(0xFF334155),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        );
-                      }),
-                    ),
-                    if (_stage >= 1)
-                      TextButton(
-                        onPressed: _finishSplash,
-                        child: const Text(
-                          'تخطي',
-                          style: TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 14,
-                          ),
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 48),
-                  ],
+          child: Stack(
+            children: [
+              Center(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 550),
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: child,
+                  ),
+                  child: _buildStageContent(),
                 ),
-
-                // محتوى المرحلة الحالية مع أنيميشن ناعم
-                Expanded(
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 650),
-                      transitionBuilder: (child, anim) {
-                        return FadeTransition(
-                          opacity: anim,
-                          child: ScaleTransition(
-                            scale: Tween<double>(begin: 0.94, end: 1.0)
-                                .animate(anim),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: _buildCurrentStage(),
+              ),
+              Positioned(
+                bottom: 24,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: TextButton(
+                    onPressed: _goNext,
+                    child: const Text(
+                      'تخطي ⏭️',
+                      style: TextStyle(
+                        color: Color(0xFF64748B),
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCurrentStage() {
-    switch (_stage) {
-      case 0:
-        return _buildLogoAndDevStage();
-      case 1:
-        return _buildSalawatStage();
-      case 2:
-        return _buildDuaStage();
-      default:
-        return _buildMotivationStage();
-    }
-  }
-
-  Widget _buildLogoAndDevStage() {
-    return Column(
-      key: const ValueKey('stage_0'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // مكان اللوجو الخاص بك (لاحقاً نستبدل الأيقونة بصورتك)
-        Container(
-          width: 116,
-          height: 116,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF6366F1), Color(0xFF38BDF8)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(30),
-            boxShadow: const [
-              BoxShadow(
-                color: Color.fromRGBO(99, 102, 241, 0.35),
-                blurRadius: 28,
-                offset: Offset(0, 10),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.school_rounded,
-            size: 62,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 24),
-        const Text(
-          'دحيح',
-          style: TextStyle(
-            fontSize: 44,
-            fontWeight: FontWeight.w900,
-            color: Colors.white,
-            letterSpacing: 1.2,
-          ),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'رفيقك الذكي في الحياة الجامعية',
-          style: TextStyle(
-            fontSize: 16,
-            color: Color(0xFF38BDF8),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 52),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          decoration: BoxDecoration(
-            color: const Color.fromRGBO(30, 41, 59, 0.85),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: const Color.fromRGBO(99, 102, 241, 0.35),
-            ),
-          ),
-          child: const Column(
-            children: [
-              Text(
-                'طوره العبد الفقير إلى عفو الله ومرضاته',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Color(0xFFCBD5E1),
-                  height: 1.5,
-                ),
-              ),
-              SizedBox(height: 6),
-              Text(
-                'عبدالله بن أحمد بن عبدالله',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFFF59E0B),
-                ),
               ),
             ],
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildSalawatStage() {
-    return Column(
-      key: const ValueKey('stage_1'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 92,
-          height: 92,
-          decoration: BoxDecoration(
-            color: const Color.fromRGBO(16, 185, 129, 0.14),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: const Color.fromRGBO(16, 185, 129, 0.5),
-              width: 2,
-            ),
-          ),
-          child: const Icon(
-            Icons.auto_awesome_rounded,
-            size: 46,
-            color: Color(0xFF10B981),
-          ),
-        ),
-        const SizedBox(height: 28),
-        const Text(
-          'صلِّ على النبي ﷺ',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 34,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'اللهم صلِّ وسلم وبارك على سيدنا محمد',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 16,
-            color: Color(0xFF94A3B8),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildDuaStage() {
-    return Container(
-      key: const ValueKey('stage_2'),
-      padding: const EdgeInsets.all(26),
-      decoration: BoxDecoration(
-        color: const Color.fromRGBO(30, 41, 59, 0.78),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(
-          color: const Color.fromRGBO(245, 158, 11, 0.4),
-        ),
       ),
-      child: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.menu_book_rounded,
-            size: 50,
-            color: Color(0xFFF59E0B),
-          ),
-          SizedBox(height: 16),
-          Text(
-            'دعاء المذاكرة',
-            style: TextStyle(
-              fontSize: 15,
-              color: Color(0xFFF59E0B),
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          SizedBox(height: 16),
-          Text(
-            'اللهم إنا نسألك فهم النبيين وحفظ المرسلين وملائكتَك المقربين',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 23,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              height: 1.75,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMotivationStage() {
-    return Column(
-      key: const ValueKey('stage_3'),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 92,
-          height: 92,
-          decoration: BoxDecoration(
-            color: const Color.fromRGBO(99, 102, 241, 0.16),
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: const Color.fromRGBO(99, 102, 241, 0.55),
-              width: 2,
-            ),
-          ),
-          child: const Icon(
-            Icons.rocket_launch_rounded,
-            size: 46,
-            color: Color(0xFF38BDF8),
-          ),
-        ),
-        const SizedBox(height: 26),
-        Text(
-          _motivationQuote,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            height: 1.65,
-          ),
-        ),
-        const SizedBox(height: 34),
-        ElevatedButton.icon(
-          onPressed: _finishSplash,
-          icon: const Icon(Icons.arrow_back_rounded),
-          label: const Text(
-            'يلا نبدأ',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF6366F1),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 34, vertical: 14),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

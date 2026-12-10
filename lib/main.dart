@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'app_data.dart';
 import 'dashboard_screen.dart';
 import 'onboarding_screen.dart';
 import 'splash_screen.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const DaheehApp());
 }
@@ -19,21 +16,8 @@ class DaheehApp extends StatelessWidget {
     return MaterialApp(
       title: 'دحيح',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar', 'EG'),
-      supportedLocales: const [
-        Locale('ar', 'EG'),
-        Locale('en', 'US'),
-      ],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        primaryColor: const Color(0xFF6366F1),
+      theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF0B1120),
-        fontFamily: GoogleFonts.cairo().fontFamily,
         colorScheme: const ColorScheme.dark(
           primary: Color(0xFF6366F1),
           secondary: Color(0xFF38BDF8),
@@ -43,7 +27,7 @@ class DaheehApp extends StatelessWidget {
           color: const Color(0xFF1E293B),
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             side: const BorderSide(color: Color(0xFF334155)),
           ),
         ),
@@ -63,33 +47,35 @@ class DaheehApp extends StatelessWidget {
             borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.6),
           ),
         ),
-        useMaterial3: true,
       ),
-      home: const _DaheehEntry(),
+      builder: (context, child) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: SplashScreen(
+        nextScreenBuilder: (hasProfile) {
+          if (hasProfile) {
+            return const DashboardScreen();
+          }
+          return const _FirstTimeSetupPage();
+        },
+      ),
     );
   }
 }
 
-class _DaheehEntry extends StatelessWidget {
-  const _DaheehEntry();
+class _FirstTimeSetupPage extends StatelessWidget {
+  const _FirstTimeSetupPage();
 
   @override
   Widget build(BuildContext context) {
-    return SplashScreen(
-      onFinished: (StudentProfile? profile) {
+    return OnboardingScreen(
+      onCompleted: () {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (_) => profile != null
-                ? const DashboardScreen()
-                : OnboardingScreen(
-                    onCompleted: () {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(
-                          builder: (_) => const DashboardScreen(),
-                        ),
-                      );
-                    },
-                  ),
+            builder: (_) => const DashboardScreen(),
           ),
         );
       },
